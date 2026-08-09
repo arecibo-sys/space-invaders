@@ -47,11 +47,6 @@
     color:var(--beige); opacity:.55; letter-spacing:1px; pointer-events:none; z-index:3;}
   #touch{position:absolute; inset:0; z-index:2; display:none; pointer-events:none;}
   #touch.on{display:block;}
-  #firebar{position:absolute; right:8px; bottom:8px; width:34%; height:30%; border:1px solid rgba(182,255,0,.35);
-    border-radius:8px; background:rgba(182,255,0,.05); pointer-events:auto; display:none; align-items:center; justify-content:center;
-    color:rgba(182,255,0,.5); font-size:clamp(10px,2.6vmin,13px); letter-spacing:2px;}
-  #firebar.show{display:flex;}
-  @media (hover:hover) and (pointer:fine){ #firebar{display:none !important;} }
 </style>
 </head>
 <body>
@@ -64,11 +59,8 @@
       <div id="lives"></div>
       <div><span class="hi" id="hi">HI 0000</span></div>
     </div>
-    <div class="tip">◀ hold here to move · FIRE zone ▶</div>
+    <div class="tip">drag anywhere to move · auto-fire</div>
     <button class="btn mute" id="mute" title="Toggle sound">♪</button>
-    <div id="touch">
-      <div id="firebar">FIRE</div>
-    </div>
     <div id="overlay">
       <h1>NEON INVADERS</h1>
       <div class="sub">acid techno · retro invaders · modern glow</div>
@@ -80,7 +72,7 @@
       </div>
       <div class="sub" style="margin-top:14px">
         desktop: ◀ ▶ / A D move · SPACE fire · P pause<br>
-        mobile: drag or tap to move · hold FIRE to auto-blast
+        mobile: drag your finger to move · auto-fire
       </div>
     </div>
   </div>
@@ -93,8 +85,7 @@ const canvas=document.getElementById('game'), ctx=canvas.getContext('2d');
 const W=300,H=400;
 const $=id=>document.getElementById(id);
 const hudScore=$('score'),hudLives=$('lives'),hudHi=$('hi');
-const overlay=$('overlay'),startBtn=$('start'),muteBtn=$('mute'),touchDiv=$('touch'),firebar=$('firebar');
-
+const overlay=$('overlay'),startBtn=$('start'),muteBtn=$('mute');
 /* ============ ORIGINAL-STYLE INVADER SPRITES (pixel matrices) ============ */
 const SPRITES={
   // SQUID 30pts — top row
@@ -126,6 +117,7 @@ let state='menu'; // menu | playing | over
 let score=0,lives=3,level=1,hi=parseInt(localStorage.getItem('ninvaders_hi')||'0',10);
 let waveFlash=0,shake=0,paused=false;
 let moveL=false,moveR=false,firing=false;
+let touchDevice=false,targetX=null;
 let touchX=null,keys={};
 
 hudHi.textContent='HI '+String(hi).padStart(4,'0');
@@ -347,10 +339,15 @@ function update(){
   /* player */
   player.cooldown--;
   if(player.cooldown<0)player.cooldown=0;
-  if(moveL)player.x-=player.speed;
-  if(moveR)player.x+=player.speed;
+  if(touchDevice&&targetX!==null){
+    const dx=targetX-player.x;
+    player.x+=Math.sign(dx)*Math.min(Math.abs(dx),player.speed*2.4);
+  }else{
+    if(moveL)player.x-=player.speed;
+    if(moveR)player.x+=player.speed;
+  }
   player.x=Math.max(8,Math.min(W-8,player.x));
-  if(firing)fire();
+  if(firing||touchDevice)fire();
 
   /* bullets */
   for(let i=bullets.length-1;i>=0;i--){
@@ -537,24 +534,16 @@ window.addEventListener('keyup',e=>{
 
 /* touch / pointer (mobile & iPad): move by drag, fire by holding FIRE zone (no screen wall) */
 function isTouch(){return window.matchMedia('(hover:none)').matches||('ontouchstart' in window);}
-if(isTouch())touchDiv.classList.add('on');
-let fireHeld=false;
-firebar.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true;firing=true;initAudio();if(AC.state==='suspended')AC.resume();firebar.classList.add('active');});
-window.addEventListener('pointerup',e=>{if(fireHeld){fireHeld=false;firing=false;firebar.classList.remove('active');}});
-window.addEventListener('pointercancel',()=>{fireHeld=false;firing=false;firebar.classList.remove('active');});
-
-canvas.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(AC.state==='suspended')AC.resume();moveL=moveR=false;});
-window.addEventListener('pointermove',e=>{
-  if(state!=='playing')return;
+touchDevice=isTouch();
+function updateTarget(e){
   const rect=canvas.getBoundingClientRect();
-  const scale=W/rect.width;
-  let px=(e.clientX-rect.left)*scale;
-  if(px<W*0.55){moveL=px<W*0.5;moveR=false;}
-  else if(px>W*0.55){moveR=true;moveL=false;}
-  // allow hold anywhere left half to move
-  if(px<W*0.5){moveL=true;moveR=false;}
-  else if(px>W*0.5&&px<W*0.64){moveR=px>W*0.55;}
-});
+  targetX=(e.clientX-rect.left)*(W/rect.width);
+}
+canvas.addEventListener('pointerdown',e=>{e.preventDefault();initAudio();if(AC.state==='suspended')AC.resume();if(touchDevice)updateTarget(e);});
+window.addEventListener('pointermove',e=>{if(touchDevice&&state==='playing')updateTarget(e);});
+window.addEventListener('pointerup',()=>{targetX=null;});
+window.addEventListener('pointercancel',()=>{targetX=null;});
+canvas.addEventListener('pointerleave',()=>{if(touchDevice)targetX=null;});
 
 /* start */
 function startGame(){
