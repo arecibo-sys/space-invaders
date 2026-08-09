@@ -11,7 +11,7 @@ A modern take on the classic **Space Invaders**, with the **original retro invad
 - **Modern glow / CRT feel** — scanlines, neon bloom, starfield, screen shake
 - **Destructible shields**, mystery ship, 11×5 formation, accelerating difficulty
 - **Works everywhere** — iPad, mobile, and desktop
-  - *Touch:* drag / hold to move, hold the **FIRE** zone to auto-blast (no screen-wall UI)
+  - *Touch:* drag your finger anywhere to move, **auto-fires** — no button walls
   - *Keyboard:* ◀ ▶ / A D to move · **SPACE** to fire · **P** pause
 - **High score** saved locally · **♪** to mute
 
@@ -24,7 +24,7 @@ A modern take on the classic **Space Invaders**, with the **original retro invad
 ## 🎮 Controls
 | Device | Move | Fire | Pause |
 |---|---|---|---|
-| Mobile / iPad | hold left/right of screen | hold FIRE zone | — |
+| Mobile / iPad | drag anywhere | auto-fire | — |
 | Desktop | ◀ ▶ / A D | SPACE | P |
 
 ## 🛠 Run locally
